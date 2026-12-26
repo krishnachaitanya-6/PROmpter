@@ -1,1325 +1,697 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" data-type="software" data-radius="soft" data-buttons="solid">
 <head>
 <meta charset="UTF-8">
+<script>document.documentElement.classList.add('m-enter');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>PROmpter | AI Prompt Architect</title>
-
+<title>PROmpter — Turn rough requests into clear AI prompts</title>
+<meta name="description" content="PROmpter turns a plain-language request into a structured AI prompt, using a local Ollama model on your own machine. No API key, nothing uploaded.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PROmpter — Turn rough requests into clear AI prompts">
+<meta property="og:description" content="Describe what you want in plain words. PROmpter returns a structured prompt, generated locally with Ollama.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='700' fill='%2393f1f7' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/moments/counter-rolls/moment.css">
 <style>
-
-/* =========================
-   GLOBAL STYLES
-========================= */
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    scroll-behavior: smooth;
-}
-
+/* Design deal (design-taste-frontend): kind software; palette candy-on-black
+   (near-black ground + pale teal accent: the terminal-dark room a local dev
+   tool already lives in); type host (Host Grotesk + JetBrains Mono);
+   hero split with the real generator as the visual; moment counter-rolls. */
 :root {
-    --bg: #090817;
-    --purple: #9b5cff;
-    --cyan: #42e8ff;
-    --pink: #ff65c3;
-    --white: #ffffff;
-    --muted: #aaa8c7;
+  --bg: #000000;
+  --surface: #0d0d0d;
+  --ink: #ffffff;
+  --muted: #a8a8a8;
+  --accent: #93f1f7;
+  --accent-ink: #000000;
+  --inv-bg: #9ae187;
+  --inv-ink: #000000;
+  --inv-muted: #24391e;
+  --line: #ffffff26;
+  --line-soft: #ffffff14;
+  --radius: 14px;
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
 
 body {
-    font-family: 'Segoe UI', sans-serif;
-    background: var(--bg);
-    color: white;
-    overflow-x: hidden;
+  font-family: var(--font-text);
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Animated background */
-
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background:
-        radial-gradient(circle at 15% 20%, #6828a844, transparent 35%),
-        radial-gradient(circle at 85% 30%, #006b9d33, transparent 35%),
-        radial-gradient(circle at 50% 90%, #b52b8133, transparent 40%);
-    z-index: -2;
-    pointer-events: none;
+.wrap {
+  width: min(1200px, calc(100% - 8rem));
+  margin-inline: auto;
 }
 
-body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background-image:
-        linear-gradient(#ffffff08 1px, transparent 1px),
-        linear-gradient(90deg, #ffffff08 1px, transparent 1px);
-    background-size: 45px 45px;
-    z-index: -1;
-    pointer-events: none;
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.7rem 1.1rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: top 0.2s ease;
 }
+.skip-link:focus { top: 1rem; }
 
-/* =========================
-   NAVBAR
-========================= */
-
-nav {
-    width: 100%;
-    padding: 20px 8%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    background: #090817d9;
-    backdrop-filter: blur(18px);
-    border-bottom: 1px solid #ffffff12;
+a { color: inherit; }
+a:focus-visible, button:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
+.btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px var(--bg);
+}
+.btn-ghost:focus-visible { outline-color: var(--accent); }
 
+/* ---------- header ---------- */
+
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-soft);
+}
+.header-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 64px;
+}
 .logo {
-    font-size: 27px;
-    font-weight: 900;
-    letter-spacing: 1px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
 }
-
-.logo span {
-    color: var(--cyan);
-    text-shadow: 0 0 15px var(--cyan);
+.logo span { color: var(--accent); }
+.main-nav { display: flex; align-items: center; gap: 1.75rem; }
+.main-nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+  padding: 0.5rem 0;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: color 0.2s ease, background-size 0.25s ease;
 }
+.main-nav a:hover { color: var(--ink); background-size: 100% 1px; }
+.main-nav a.btn { color: var(--accent-ink); }
 
-nav ul {
-    display: flex;
-    gap: 30px;
-    list-style: none;
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease;
 }
-
-nav ul a {
-    text-decoration: none;
-    color: #d2cfe8;
-    font-size: 14px;
-    transition: 0.3s;
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
 }
+.btn-ghost:hover { border-color: var(--accent); }
 
-nav ul a:hover {
-    color: var(--cyan);
-}
-
-.nav-btn {
-    padding: 11px 22px;
-    border-radius: 25px;
-    background: linear-gradient(90deg, #8b42ff, #26cfff);
-    color: white;
-    text-decoration: none;
-    font-weight: 600;
-    box-shadow: 0 0 20px #8b42ff66;
-}
-
-/* =========================
-   HERO SECTION
-========================= */
+/* ---------- hero + generator ---------- */
 
 .hero {
-    min-height: 90vh;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 80px 10%;
-    gap: 50px;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-block: 8.5rem 4.5rem;
+  scroll-margin-top: 65px;
 }
-
-.hero-content {
-    max-width: 650px;
+.hero[data-enter] .hero-text { animation: hero-in 0.7s ease both; }
+.hero[data-enter] .app-frame { animation: hero-in 0.7s ease 0.12s both; }
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
-.badge {
-    display: inline-block;
-    padding: 9px 18px;
-    border: 1px solid #9b5cff77;
-    border-radius: 30px;
-    color: var(--cyan);
-    background: #9b5cff18;
-    margin-bottom: 25px;
-    font-size: 13px;
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  width: 100%;
 }
-
+.hero-text { grid-column: 1 / span 5; }
+.notice {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 1.4rem;
+}
 .hero h1 {
-    font-size: clamp(42px, 6vw, 75px);
-    line-height: 1.1;
-    margin-bottom: 25px;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 4.6vw, 4.5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  margin-bottom: 1.5rem;
+}
+.hero .lead {
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 42ch;
+  margin-bottom: 2rem;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1.6rem; }
+.hero-fact {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 
-.gradient-text {
-    background: linear-gradient(
-        90deg,
-        #a56aff,
-        #42e8ff,
-        #ff65c3
-    );
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
+.app-frame {
+  grid-column: 7 / span 6;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1.6rem;
 }
-
-.hero p {
-    color: var(--muted);
-    line-height: 1.8;
-    font-size: 17px;
-    margin-bottom: 35px;
+.app-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.1rem;
+  margin-bottom: 1.3rem;
+  border-bottom: 1px solid var(--line-soft);
 }
-
-.hero-buttons {
-    display: flex;
-    gap: 15px;
-    flex-wrap: wrap;
+.app-head .app-title { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+.local-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent);
+  border: 1px solid #93f1f755;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  white-space: nowrap;
 }
-
-.primary-btn {
-    padding: 15px 30px;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(90deg, #984cff, #25cfff);
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-    text-decoration: none;
-    box-shadow: 0 0 25px #9b5cff66;
-    transition: 0.3s;
+.local-pill::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
 }
-
-.primary-btn:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 0 35px #42e8ff88;
+.app-frame label {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.55rem;
 }
-
-.secondary-btn {
-    padding: 15px 30px;
-    border: 1px solid #ffffff44;
-    border-radius: 12px;
-    color: white;
-    text-decoration: none;
-    transition: 0.3s;
+.app-frame textarea {
+  width: 100%;
+  min-height: 118px;
+  padding: 0.9rem 1rem;
+  background: var(--bg);
+  border: 1px solid #ffffff2e;
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  line-height: 1.6;
+  resize: vertical;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-
-.secondary-btn:hover {
-    border-color: var(--cyan);
-    background: #42e8ff15;
+.app-frame textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px #93f1f733;
 }
-
-/* Floating illustration */
-
-.hero-art {
-    width: 340px;
-    height: 340px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    border-radius: 50%;
-    background: radial-gradient(circle, #9b5cff55, transparent 70%);
-    animation: float 4s ease-in-out infinite;
+.app-frame textarea::placeholder { color: #6f6f6f; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.9rem; }
+.examples span {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
 }
-
-.hero-art .cat {
-    font-size: 130px;
-    filter: drop-shadow(0 0 30px #b56aff);
+.chip {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease;
 }
-
-.float-item {
-    position: absolute;
-    font-size: 35px;
+.chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+.generate-btn { width: 100%; margin-top: 1.1rem; font-size: 1.05rem; }
+.status { margin-top: 1rem; font-size: 0.95rem; line-height: 1.55; color: var(--muted); }
+.error-box {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #ff8a7a66;
+  border-radius: 10px;
+  background: #ff8a7a12;
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
-
-.item1 { top: 20px; right: 30px; }
-.item2 { bottom: 25px; left: 20px; }
-.item3 { top: 45%; right: -20px; }
-
-@keyframes float {
-    0%,100% { transform: translateY(0); }
-    50% { transform: translateY(-20px); }
+.error-box code { font-family: var(--font-mono); font-size: 0.85em; }
+.output { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line-soft); }
+.output-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
 }
-
-/* =========================
-   COMMON SECTION
-========================= */
-
-section {
-    padding: 90px 10%;
+.output-head h3 { font-size: 1.1rem; font-weight: 600; }
+.output-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent);
 }
-
-.section-heading {
-    text-align: center;
-    margin-bottom: 55px;
+.output-meta span { border: 1px solid #93f1f755; border-radius: 999px; padding: 0.3rem 0.7rem; }
+.output pre {
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 1.1rem;
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #e8e8e8;
 }
+.copy-row { margin-top: 1rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.copy-note { font-size: 0.9rem; color: var(--muted); }
 
-.section-heading h2 {
-    font-size: 40px;
-    margin-bottom: 15px;
+/* ---------- statement (counter moment) ---------- */
+
+.statement {
+  background: var(--inv-bg);
+  color: var(--inv-ink);
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding-block: clamp(4.5rem, 9vw, 7rem);
 }
-
-.section-heading p {
-    color: var(--muted);
+.statement h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  margin-bottom: 3rem;
 }
-
-/* =========================
-   GENERATOR SECTION
-========================= */
-
-.generator {
-    max-width: 950px;
-    margin: auto;
-    padding: 35px;
-    background: #ffffff09;
-    border: 1px solid #9b5cff55;
-    border-radius: 25px;
-    backdrop-filter: blur(20px);
-    box-shadow: 0 0 40px #9b5cff20;
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
 }
-
-.generator h3 {
-    font-size: 23px;
-    margin-bottom: 10px;
+.figure .num {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
+.figure .what { display: block; margin-top: 0.7rem; font-size: 1.05rem; color: var(--inv-muted); }
 
-.generator .sub {
-    color: var(--muted);
-    margin-bottom: 25px;
+/* ---------- how it works ---------- */
+
+.how {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding-block: clamp(4.5rem, 9vw, 7rem);
+  scroll-margin-top: 65px;
 }
-
-textarea {
-    width: 100%;
-    min-height: 180px;
-    padding: 20px;
-    background: #0d0b20;
-    border: 1px solid #ffffff30;
-    border-radius: 15px;
-    color: white;
-    resize: vertical;
-    outline: none;
-    font-size: 15px;
-    line-height: 1.7;
-    transition: 0.3s;
+.how h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.9rem;
 }
-
-textarea:focus {
-    border-color: var(--cyan);
-    box-shadow: 0 0 20px #42e8ff25;
-}
-
-textarea::placeholder {
-    color: #77748f;
-}
-
-/* Upload */
-
-.upload-box {
-    margin-top: 20px;
-    padding: 25px;
-    text-align: center;
-    border: 2px dashed #9b5cff77;
-    border-radius: 15px;
-    background: #9b5cff0b;
-    cursor: pointer;
-    transition: 0.3s;
-}
-
-.upload-box:hover {
-    border-color: var(--cyan);
-    background: #42e8ff10;
-}
-
-.upload-box span {
-    font-size: 35px;
-}
-
-.upload-box p {
-    color: var(--muted);
-    margin-top: 10px;
-}
-
-#imageInput {
-    display: none;
-}
-
-#imagePreview {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 15px;
-}
-
-.preview-item {
-    position: relative;
-}
-
-.preview-item img {
-    width: 85px;
-    height: 85px;
-    object-fit: cover;
-    border-radius: 12px;
-    border: 1px solid var(--cyan);
-}
-
-.remove-image {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    border: none;
-    border-radius: 50%;
-    background: #ff456c;
-    color: white;
-    width: 22px;
-    height: 22px;
-    cursor: pointer;
-}
-
-/* Generate button */
-
-.generate-btn {
-    width: 100%;
-    padding: 17px;
-    margin-top: 25px;
-    border: none;
-    border-radius: 13px;
-    background: linear-gradient(90deg, #994dff, #27d9ed);
-    color: white;
-    font-size: 17px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.3s;
-}
-
-.generate-btn:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 0 25px #42e8ff66;
-}
-
-/* =========================
-   PROGRESS BAR
-========================= */
-
-.progress-container {
-    display: none;
-    margin-top: 30px;
-}
-
-.progress-info {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    color: var(--cyan);
-}
-
-.progress-track {
-    width: 100%;
-    height: 12px;
-    background: #ffffff15;
-    border-radius: 20px;
-    overflow: hidden;
-}
-
-.progress-fill {
-    width: 0%;
-    height: 100%;
-    background: linear-gradient(90deg, #a04dff, #42e8ff);
-    border-radius: 20px;
-    transition: width 0.3s;
-    box-shadow: 0 0 15px var(--cyan);
-}
-
-.status-message {
-    margin-top: 15px;
-    color: #d8b8ff;
-    font-size: 14px;
-    text-align: center;
-}
-
-/* =========================
-   OUTPUT SECTION
-========================= */
-
-.output-box {
-    display: none;
-    margin-top: 35px;
-    padding: 25px;
-    background: #080718;
-    border: 1px solid #42e8ff55;
-    border-radius: 15px;
-}
-
-.output-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
-.output-header h3 {
-    color: var(--cyan);
-}
-
-.copy-btn {
-    padding: 10px 18px;
-    border: 1px solid var(--cyan);
-    border-radius: 8px;
-    background: #42e8ff15;
-    color: white;
-    cursor: pointer;
-}
-
-.copy-btn:hover {
-    background: #42e8ff33;
-}
-
-#generatedPrompt {
-    white-space: pre-wrap;
-    line-height: 1.8;
-    color: #d9d6ef;
-    font-size: 14px;
-}
-
-/* =========================
-   FEATURES
-========================= */
-
-.features {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 25px;
-}
-
-.feature-card {
-    padding: 30px;
-    border-radius: 20px;
-    border: 1px solid #ffffff20;
-    background: linear-gradient(145deg, #ffffff10, #ffffff03);
-    transition: 0.4s;
-}
-
-.feature-card:hover {
-    transform: translateY(-10px);
-    border-color: var(--purple);
-    box-shadow: 0 0 30px #9b5cff30;
-}
-
-.feature-icon {
-    font-size: 40px;
-    margin-bottom: 20px;
-}
-
-.feature-card h3 {
-    margin-bottom: 12px;
-}
-
-.feature-card p {
-    color: var(--muted);
-    line-height: 1.7;
-}
-
-/* =========================
-   HOW IT WORKS
-========================= */
-
+.how .sub { color: var(--muted); font-size: 1.15rem; line-height: 1.6; max-width: 56ch; margin-bottom: 3rem; }
 .steps {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 25px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 1rem;
+  list-style: none;
 }
-
-.step-card {
-    padding: 30px;
-    text-align: center;
-    border: 1px solid #42e8ff33;
-    border-radius: 18px;
-    background: #42e8ff08;
+.step {
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
-
-.step-number {
-    width: 55px;
-    height: 55px;
-    display: grid;
-    place-items: center;
-    margin: 0 auto 20px;
-    border-radius: 50%;
-    background: linear-gradient(90deg, #974dff, #42e8ff);
-    font-size: 22px;
-    font-weight: bold;
+.step:hover { transform: translateY(-2px); border-color: #93f1f766; }
+.step-icon { display: block; color: var(--accent); margin-bottom: 1rem; }
+.step .no {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+  letter-spacing: 0.1em;
 }
-
-.step-card p {
-    color: var(--muted);
-    margin-top: 12px;
-    line-height: 1.6;
+.step h3 { font-size: 1.15rem; font-weight: 600; margin: 0.9rem 0 0.6rem; }
+.step p { color: var(--muted); font-size: 0.98rem; line-height: 1.6; }
+.run-note {
+  margin-top: 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
 }
+.run-note p { font-size: 1.02rem; line-height: 1.6; color: var(--muted); max-width: 52ch; }
+.run-note code { font-family: var(--font-mono); font-size: 0.88em; color: var(--ink); }
 
-/* =========================
-   CONTACT
-========================= */
+/* ---------- footer ---------- */
 
-.contact-box {
-    max-width: 750px;
-    margin: auto;
-    text-align: center;
-    padding: 50px 30px;
-    border: 1px solid #ff65c355;
-    border-radius: 25px;
-    background: linear-gradient(135deg, #9b5cff15, #ff65c315);
+.site-footer {
+  border-top: 1px solid var(--line-soft);
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding-block: 4rem 3rem;
 }
-
-.contact-box h2 {
-    font-size: 35px;
-    margin-bottom: 15px;
+.footer-word {
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 9vw, 7.5rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 2.2rem;
 }
-
-.contact-box p {
-    color: var(--muted);
-    margin-bottom: 25px;
-    line-height: 1.7;
+.footer-word span { color: var(--accent); }
+.footer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line-soft);
 }
-
-/* =========================
-   FOOTER
-========================= */
-
-footer {
-    padding: 35px 10%;
-    text-align: center;
-    border-top: 1px solid #ffffff20;
-    background: #080715;
+.footer-links { display: flex; flex-wrap: wrap; gap: 0.6rem 1.8rem; list-style: none; }
+.footer-links a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.98rem;
+  padding-block: 0.4rem;
+  transition: color 0.2s ease;
 }
+.footer-links a:hover { color: var(--accent); }
+.footer-small { color: var(--muted); font-size: 0.9rem; line-height: 1.7; max-width: 62ch; }
 
-footer h2 {
-    font-size: 25px;
-    margin-bottom: 12px;
+/* ---------- responsive ---------- */
+
+@media (max-width: 1020px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-text { grid-column: 1 / -1; padding-top: 0; }
+  .app-frame { grid-column: 1 / -1; }
 }
-
-footer h2 span {
-    color: var(--cyan);
+@media (max-width: 700px) {
+  .wrap { width: calc(100% - 3rem); }
+  .hero { padding-block: 7rem 3rem; }
+  .hero .lead { font-size: 1.08rem; margin-bottom: 1.4rem; }
+  .app-frame { padding: 1.15rem; }
+  .app-head { margin-bottom: 1rem; padding-bottom: 0.85rem; }
+  .app-frame textarea { min-height: 96px; }
+  .examples { margin-top: 0.7rem; }
+  .how .sub { margin-bottom: 2rem; }
+  .step { padding: 1.15rem; }
+  .step p { font-size: 0.95rem; line-height: 1.55; }
+  .step-icon { margin-bottom: 0.65rem; }
+  .run-note { margin-top: 2rem; }
+  .main-nav a:not(.btn) { display: none; }
+  .figures { grid-template-columns: repeat(2, 1fr); }
+  .hero-actions .btn { flex: 1 1 100%; }
+  .app-frame { padding: 1.2rem; }
 }
-
-footer p {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.8;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
-
-.social-links {
-    margin: 20px 0;
-}
-
-.social-links a {
-    display: inline-block;
-    margin: 8px;
-    color: var(--cyan);
-    text-decoration: none;
-    transition: 0.3s;
-}
-
-.social-links a:hover {
-    color: var(--pink);
-}
-
-/* =========================
-   RESPONSIVE
-========================= */
-
-@media(max-width: 900px) {
-
-    .hero {
-        flex-direction: column;
-        text-align: center;
-    }
-
-    .hero-buttons {
-        justify-content: center;
-    }
-
-    .features,
-    .steps {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-}
-
-@media(max-width: 600px) {
-
-    nav {
-        padding: 18px 5%;
-    }
-
-    nav ul {
-        display: none;
-    }
-
-    .hero {
-        padding: 70px 6%;
-    }
-
-    .hero-art {
-        width: 260px;
-        height: 260px;
-    }
-
-    .generator {
-        padding: 20px;
-    }
-
-    section {
-        padding: 65px 6%;
-    }
-
-    .features,
-    .steps {
-        grid-template-columns: 1fr;
-    }
-
-    .section-heading h2 {
-        font-size: 30px;
-    }
-
-}
-
 </style>
 </head>
-
 <body>
+<!-- kind: software · palette candy-on-black · type host · hero split (generator app-frame) · moment counter-rolls -->
+<header class="site-header nav">
+  <a class="skip-link" href="#generator">Skip to the generator</a>
+  <div class="wrap header-in">
+    <a class="logo" href="#home">PR<span>O</span>mpter.</a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="#generator">Generator</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/Tarun450/PROmpter" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
+      <a class="btn" href="#generator">Generate a prompt</a>
+    </nav>
+  </div>
+</header>
 
-<!-- NAVBAR -->
-
-<nav>
-
-    <div class="logo">
-        PR<span>O</span>mpter.
-    </div>
-
-    <ul>
-        <li><a href="#home">Home</a></li>
-        <li><a href="#generator">Generator</a></li>
-        <li><a href="#features">Features</a></li>
-        <li><a href="#how">How it works</a></li>
-        <li><a href="#contact">Contact</a></li>
-    </ul>
-
-    <a href="#generator" class="nav-btn">Get Started ↗</a>
-
-</nav>
-
-
-<!-- HERO -->
-
-<section class="hero" id="home">
-
-    <div class="hero-content">
-
-        <div class="badge">
-            ✨ YOUR IDEAS. OUR INTELLIGENCE.
+<main>
+  <!-- HERO + GENERATOR -->
+  <section class="hero" id="home" data-enter>
+    <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-text">
+        <p class="notice">Local model &middot; No API key</p>
+        <h1>Turn what you mean into a prompt an AI can use.</h1>
+        <p class="lead">PROmpter takes a rough request (a website, a study plan, an agent idea) and returns a structured prompt with a role, requirements and expected output. It runs on a small model on your own machine, so nothing you type leaves it.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#generator">Generate a prompt</a>
+          <a class="btn btn-ghost" href="#how">How it works</a>
         </div>
+        <p class="hero-fact">Ollama &middot; qwen2.5:3b &middot; works offline</p>
+      </div>
 
-        <h1>
-            Think Simple.<br>
-            <span class="gradient-text">
-                Prompt Smarter.
-            </span>
-        </h1>
-
-        <p>
-            Turn your everyday language into powerful,
-            structured AI instructions. No prompt engineering
-            knowledge required. Just describe what you need
-            and let PROmpter organize your ideas.
-        </p>
-
-        <div class="hero-buttons">
-
-            <a href="#generator" class="primary-btn">
-                Generate Prompt →
-            </a>
-
-            <a href="#how" class="secondary-btn">
-                Explore More
-            </a>
-
+      <div class="app-frame" id="generator" data-ui="generator" style="scroll-margin-top: 85px">
+        <div class="app-head">
+          <p class="app-title">Prompt studio</p>
+          <span class="local-pill">Local model</span>
         </div>
+        <label for="userInput">Describe what you want</label>
+        <textarea id="userInput" placeholder="Example: I want an AI assistant that helps students prepare for exams, builds a study plan and tracks their progress&hellip;"></textarea>
+        <div class="examples">
+          <span>TRY</span>
+          <button type="button" class="chip" data-example="Create a modern portfolio website for a third-year CSE student using HTML, CSS and JavaScript.">Portfolio site</button>
+          <button type="button" class="chip" data-example="I want an AI assistant that helps students prepare for exams, creates a study plan and tracks their progress.">Study-plan agent</button>
+          <button type="button" class="chip" data-example="Write a short, friendly product description for a reusable steel water bottle aimed at college students.">Product copy</button>
+        </div>
+        <button type="button" class="btn generate-btn" id="generateBtn">Generate prompt</button>
+        <p class="status" id="statusMessage" role="status" aria-live="polite" hidden></p>
+        <div class="error-box" id="errorBox" role="alert" hidden></div>
 
-    </div>
-
-    <div class="hero-art">
-
-        <div class="cat">🐱</div>
-
-        <div class="float-item item1">✨</div>
-        <div class="float-item item2">✏️</div>
-        <div class="float-item item3">💻</div>
-
-    </div>
-
-</section>
-
-
-<!-- GENERATOR -->
-
-<section id="generator">
-
-    <div class="section-heading">
-
-        <h2>
-            Your <span class="gradient-text">Prompt Studio</span>
-        </h2>
-
-        <p>
-            Describe your idea. We'll organize it into a professional prompt.
-        </p>
-
-    </div>
-
-
-    <div class="generator">
-
-        <h3>🐱 Let's create something amazing!</h3>
-
-        <p class="sub">
-            Tell us what you want your AI agent to accomplish.
-        </p>
-
-
-        <textarea id="userInput"
-        placeholder="Example: I want an AI assistant that helps students prepare for exams, creates study plans and tracks their progress..."></textarea>
-
-
-        <!-- IMAGE UPLOAD -->
-
-        <label class="upload-box" for="imageInput">
-
-            <span>🖼️</span>
-
-            <h3>Upload Reference Images</h3>
-
-            <p>
-                Click to upload JPG or JPEG images.
-            </p>
-
-            <p>
-                Image previews are available here; image analysis will be added later.
-            </p>
-
-        </label>
-
-        <input type="file"
-        id="imageInput"
-        accept=".jpg,.jpeg,image/jpeg"
-        multiple>
-
-        <div id="imagePreview"></div>
-
-
-        <!-- GENERATE -->
-
-        <button class="generate-btn" id="generateBtn">
-            ✨ GENERATE MY PROMPT
-        </button>
-
-
-        <!-- PROGRESS -->
-
-        <div class="progress-container" id="progressContainer">
-
-            <div class="progress-info">
-
-                <span>Generating your prompt...</span>
-
-                <span id="percentage">0%</span>
-
+        <div class="output" id="outputBox" hidden>
+          <div class="output-head">
+            <h3>Your prompt</h3>
+            <div class="output-meta" id="outputMeta" hidden>
+              <span id="metaCategory"></span>
+              <span id="metaScore"></span>
             </div>
-
-            <div class="progress-track">
-
-                <div class="progress-fill" id="progressFill"></div>
-
-            </div>
-
-            <div class="status-message" id="statusMessage">
-                🐱 Your AI assistant is sharpening its pencils...
-            </div>
-
+          </div>
+          <pre id="generatedPrompt"></pre>
+          <div class="copy-row">
+            <button type="button" class="btn btn-ghost" id="copyBtn">Copy prompt</button>
+            <span class="copy-note" id="copyNote"></span>
+          </div>
         </div>
-
-
-        <!-- OUTPUT -->
-
-        <div class="output-box" id="outputBox">
-
-            <div class="output-header">
-
-                <h3>✨ Your Enhanced Prompt</h3>
-
-                <button class="copy-btn" id="copyBtn">
-                    📋 Copy Prompt
-                </button>
-
-            </div>
-
-            <div id="generatedPrompt"></div>
-
-        </div>
-
+      </div>
     </div>
-
-</section>
-
-
-<!-- FEATURES -->
-
-<section id="features">
-
-    <div class="section-heading">
-
-        <h2>
-            Why <span class="gradient-text">PROmpter?</span>
-        </h2>
-
-        <p>
-            Everything you need to communicate better with AI.
-        </p>
-
     </div>
+  </section>
 
-
-    <div class="features">
-
-        <div class="feature-card">
-
-            <div class="feature-icon">🧠</div>
-
-            <h3>Smart Understanding</h3>
-
-            <p>
-                Understand natural language and organize
-                your ideas into structured instructions.
-            </p>
-
-        </div>
-
-
-        <div class="feature-card">
-
-            <div class="feature-icon">⚡</div>
-
-            <h3>Prompt Enhancement</h3>
-
-            <p>
-                Improve clarity, context, objectives
-                and expected results.
-            </p>
-
-        </div>
-
-
-        <div class="feature-card">
-
-            <div class="feature-icon">🖼️</div>
-
-            <h3>Image References</h3>
-
-            <p>
-                Upload reference images to provide
-                additional context to your requests.
-            </p>
-
-        </div>
-
-
-        <div class="feature-card">
-
-            <div class="feature-icon">📋</div>
-
-            <h3>One Click Copy</h3>
-
-            <p>
-                Copy your generated prompt and use
-                it with your preferred AI platform.
-            </p>
-
-        </div>
-
-
-        <div class="feature-card">
-
-            <div class="feature-icon">🎯</div>
-
-            <h3>Clear Instructions</h3>
-
-            <p>
-                Organize tasks, requirements,
-                restrictions and expected outputs.
-            </p>
-
-        </div>
-
-
-        <div class="feature-card">
-
-            <div class="feature-icon">🚀</div>
-
-            <h3>Easy to Use</h3>
-
-            <p>
-                No technical knowledge or prompt
-                engineering experience required.
-            </p>
-
-        </div>
-
+  <!-- STATEMENT -->
+  <section class="statement" aria-label="Local by construction">
+    <div class="wrap">
+      <h2>Local by construction</h2>
+      <div class="figures" data-moment="counter-rolls">
+        <div class="figure"><span class="num" data-count="8">8</span><span class="what">task categories recognised</span></div>
+        <div class="figure"><span class="num" data-count="4">4</span><span class="what">quality checks on every prompt</span></div>
+        <div class="figure"><span class="num" data-count="2">2</span><span class="what">calls to the model on your machine</span></div>
+        <div class="figure"><span class="num" data-count="0">0</span><span class="what">API keys, accounts or uploads</span></div>
+      </div>
     </div>
+  </section>
 
-</section>
-
-
-<!-- HOW IT WORKS -->
-
-<section id="how">
-
-    <div class="section-heading">
-
-        <h2>
-            How It <span class="gradient-text">Works</span>
-        </h2>
-
-        <p>
-            Three simple steps to better AI instructions.
-        </p>
-
+  <!-- HOW IT WORKS -->
+  <section class="how" id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">Five steps between your sentence and a prompt you can paste anywhere. Every step runs on your machine; the model is never called anywhere else.</p>
+      <ol class="steps" data-ui="pipeline-steps">
+        <li class="step"><span class="no">01</span><svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><h3>You describe it</h3><p>Plain words are enough. No formatting or prompt-engineering vocabulary is required.</p></li>
+        <li class="step"><span class="no">02</span><svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.3" fill="currentColor" stroke="none"/></svg><h3>Analyzer classifies it</h3><p>The local model sorts the request into a category and pulls out the objective, requirements and constraints.</p></li>
+        <li class="step"><span class="no">03</span><svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><h3>Architect picks the structure</h3><p>Each category has a proven prompt structure (role, objective, requirements, expected output), chosen automatically.</p></li>
+        <li class="step"><span class="no">04</span><svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg><h3>Generator writes it</h3><p>The model rewrites your request into that structure, marking anything missing openly and never inventing details.</p></li>
+        <li class="step"><span class="no">05</span><svg class="step-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.3 11 14.8 15.8 9.3"/></svg><h3>Evaluator checks it</h3><p>The result is scored against four basic checks, saved to your local history, and handed back ready to copy.</p></li>
+      </ol>
+      <div class="run-note">
+        <p>To run it yourself: start Ollama with <code>qwen2.5:3b</code>, run the backend on port 8001, and this page does the rest.</p>
+        <a class="btn" href="https://github.com/Tarun450/PROmpter#readme" target="_blank" rel="noopener noreferrer">Read the setup &#8599;</a>
+      </div>
     </div>
+  </section>
+</main>
 
-
-    <div class="steps">
-
-        <div class="step-card">
-
-            <div class="step-number">01</div>
-
-            <h3>Describe Your Idea</h3>
-
-            <p>
-                Write your requirements in ordinary English.
-                No special formatting needed.
-            </p>
-
-        </div>
-
-
-        <div class="step-card">
-
-            <div class="step-number">02</div>
-
-            <h3>Enhance Your Prompt</h3>
-
-            <p>
-                Your input is organized into clear,
-                structured instructions.
-            </p>
-
-        </div>
-
-
-        <div class="step-card">
-
-            <div class="step-number">03</div>
-
-            <h3>Use Your Prompt</h3>
-
-            <p>
-                Copy your enhanced prompt and use it
-                with your preferred AI agent.
-            </p>
-
-        </div>
-
+<footer class="site-footer closing">
+  <div class="wrap">
+    <p class="footer-word">PR<span>O</span>mpter.</p>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="https://github.com/Tarun450/PROmpter" target="_blank" rel="noopener noreferrer">This fork on GitHub &#8599;</a></li>
+        <li><a href="https://github.com/krishnachaitanya-6/PROmpter" target="_blank" rel="noopener noreferrer">Original project &#8599;</a></li>
+        <li><a href="https://www.linkedin.com/in/tumbali-krishna-chaitanya-1953b5342" target="_blank" rel="noopener noreferrer">Original author on LinkedIn &#8599;</a></li>
+      </ul>
+      <p class="footer-small">&copy; 2026 PROmpter contributors. This fork is maintained by Tarun450 and based on the original project by Krishna Chaitanya. No license file has been added yet. See the README before reusing the code.</p>
     </div>
-
-</section>
-
-
-<!-- CONTACT -->
-
-<section id="contact">
-
-    <div class="contact-box">
-
-        <h2>
-            Let's Connect <span>💜</span>
-        </h2>
-
-        <p>
-            Have suggestions, feedback or ideas for PROmpter?
-            Let's connect and make AI communication better.
-        </p>
-
-        <a href="mailto:YOUR_EMAIL@example.com"
-        class="primary-btn">
-            Contact Developer ↗
-        </a>
-
-    </div>
-
-</section>
-
-
-<!-- FOOTER -->
-
-<footer>
-
-    <h2>PR<span>O</span>mpter.</h2>
-
-    <p>
-        Turning human thoughts into intelligent instructions.
-    </p>
-
-    <div class="social-links">
-
-        <!-- Replace with your public professional profile if appropriate -->
-
-        <a href="www.linkedin.com/in/tumbali-krishna-chaitanya-1953b5342"
-        target="_blank"
-        rel="noopener noreferrer">
-            LinkedIn
-        </a>
-
-        <a href="#home">Back to Top ↑</a>
-
-    </div>
-
-    <p>
-        © 2026 PROmpter. All Rights Reserved.
-    </p>
-
-    <p>
-        Designed with creativity and intelligence.
-    </p>
-
+  </div>
 </footer>
 
-
-<!-- =========================
-     JAVASCRIPT
-========================= -->
-
 <script>
-
-/* IMAGE UPLOAD */
-
-const imageInput = document.getElementById("imageInput");
-
-const imagePreview = document.getElementById("imagePreview");
-
-let selectedImages = [];
-
-
-imageInput.addEventListener("change", function() {
-
-    const files = Array.from(this.files);
-
-    files.forEach(file => {
-
-        if (!["image/jpeg"].includes(file.type)) {
-            alert("Only JPG and JPEG images are allowed.");
-            return;
-        }
-
-        if (selectedImages.length >= 5) {
-            alert("Maximum 5 images allowed.");
-            return;
-        }
-
-        selectedImages.push(file);
-
-    });
-
-    renderImages();
-
-    this.value = "";
-
-});
-
-
-function renderImages() {
-
-    imagePreview.innerHTML = "";
-
-    selectedImages.forEach((file, index) => {
-
-        const url = URL.createObjectURL(file);
-
-        const wrapper = document.createElement("div");
-
-        wrapper.className = "preview-item";
-
-        const img = document.createElement("img");
-
-        img.src = url;
-
-        img.alt = "Uploaded reference image";
-
-        const remove = document.createElement("button");
-
-        remove.className = "remove-image";
-
-        remove.textContent = "×";
-
-        remove.addEventListener("click", () => {
-
-            selectedImages.splice(index, 1);
-
-            URL.revokeObjectURL(url);
-
-            renderImages();
-
-        });
-
-        wrapper.appendChild(img);
-
-        wrapper.appendChild(remove);
-
-        imagePreview.appendChild(wrapper);
-
-    });
-
-}
-
-
-/* GENERATION - CONNECTED TO FASTAPI BACKEND */
-
-const generateBtn = document.getElementById("generateBtn");
-const progressContainer = document.getElementById("progressContainer");
-const progressFill = document.getElementById("progressFill");
-const percentage = document.getElementById("percentage");
-const statusMessage = document.getElementById("statusMessage");
-const outputBox = document.getElementById("outputBox");
-const generatedPrompt = document.getElementById("generatedPrompt");
-
 const API_URL = "http://127.0.0.1:8001/generate";
 
-const messages = [
-    "🐱 Your AI assistant is sharpening its pencils...",
-    "🧠 Understanding your requirements...",
-    "✏️ Organizing your ideas...",
-    "✨ Structuring your instructions...",
-    "🚀 Almost ready! Waiting for the AI..."
-];
+const userInput = document.getElementById("userInput");
+const generateBtn = document.getElementById("generateBtn");
+const statusMessage = document.getElementById("statusMessage");
+const errorBox = document.getElementById("errorBox");
+const outputBox = document.getElementById("outputBox");
+const generatedPrompt = document.getElementById("generatedPrompt");
+const outputMeta = document.getElementById("outputMeta");
+const metaCategory = document.getElementById("metaCategory");
+const metaScore = document.getElementById("metaScore");
+const copyBtn = document.getElementById("copyBtn");
+const copyNote = document.getElementById("copyNote");
 
-generateBtn.addEventListener("click", async function () {
-    const input = document.getElementById("userInput").value.trim();
-
-    if (!input) {
-        alert("Please describe your idea first!");
-        return;
-    }
-
-    generateBtn.disabled = true;
-    generateBtn.textContent = "GENERATING...";
-    progressContainer.style.display = "block";
-    outputBox.style.display = "none";
-    progressFill.style.width = "0%";
-    percentage.textContent = "0%";
-
-    let progress = 0;
-    let messageIndex = 0;
-
-    // This is an estimated progress indicator; the API does not report
-    // its actual progress. It stops at 90% until the server responds.
-    const progressInterval = setInterval(() => {
-        if (progress < 90) {
-            progress = Math.min(progress + Math.floor(Math.random() * 5) + 2, 90);
-            progressFill.style.width = progress + "%";
-            percentage.textContent = progress + "%";
-
-            messageIndex = Math.min(Math.floor(progress / 20), messages.length - 1);
-            statusMessage.textContent = messages[messageIndex];
-        }
-    }, 500);
-
-    try {
-        const response = await fetch(API_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                text: input
-            })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            const detail = data.detail || "The server could not generate your prompt.";
-            throw new Error(detail);
-        }
-
-        if (!data.success || typeof data.generated_prompt !== "string") {
-            throw new Error("The server returned an unexpected response.");
-        }
-
-        clearInterval(progressInterval);
-        progressFill.style.width = "100%";
-        percentage.textContent = "100%";
-        statusMessage.textContent = "✅ Your prompt is ready!";
-
-        generatedPrompt.textContent = data.generated_prompt;
-        outputBox.style.display = "block";
-
-        outputBox.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest"
-        });
-
-    } catch (error) {
-        clearInterval(progressInterval);
-        statusMessage.textContent = "❌ " + error.message;
-        progressFill.style.width = "0%";
-        percentage.textContent = "0%";
-        alert(
-            "Could not generate the prompt.\n\n" +
-            error.message +
-            "\n\nMake sure the PROmpter backend is running on port 8001."
-        );
-    } finally {
-        generateBtn.disabled = false;
-        generateBtn.textContent = "✨ GENERATE MY PROMPT";
-    }
+/* Example chips fill the textarea with a real request. */
+document.querySelectorAll("[data-example]").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    userInput.value = chip.getAttribute("data-example");
+    userInput.focus();
+  });
 });
 
+function showStatus(text) {
+  statusMessage.textContent = text;
+  statusMessage.hidden = !text;
+}
+function showError(html) {
+  errorBox.innerHTML = html;
+  errorBox.hidden = false;
+}
 
-/* COPY TO CLIPBOARD */
+generateBtn.addEventListener("click", async () => {
+  const input = userInput.value.trim();
+  if (!input) {
+    showError("Describe what you want first, then generate the prompt.");
+    userInput.focus();
+    return;
+  }
 
-document.getElementById("copyBtn").addEventListener("click", async function() {
+  errorBox.hidden = true;
+  outputBox.hidden = true;
+  copyNote.textContent = "";
+  generateBtn.disabled = true;
+  generateBtn.textContent = "Generating\u2026";
+  showStatus("Asking the local model. A small model can take a minute; the wait is on your machine, not in a queue.");
 
-    const text = generatedPrompt.textContent;
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: input }),
+    });
+    const data = await response.json().catch(() => ({}));
 
-    try {
-
-        await navigator.clipboard.writeText(text);
-
-        this.textContent = "✓ Copied!";
-
-        setTimeout(() => {
-
-            this.textContent = "📋 Copy Prompt";
-
-        }, 2000);
-
-    } catch(error) {
-
-        alert("Clipboard access failed. Please copy the text manually.");
-
+    if (!response.ok) {
+      throw new Error(data.detail || "The backend could not generate a prompt.");
+    }
+    if (!data.success || typeof data.generated_prompt !== "string") {
+      throw new Error("The backend returned an unexpected response.");
     }
 
+    generatedPrompt.textContent = data.generated_prompt;
+    metaCategory.textContent = data.category || "";
+    metaScore.textContent = data.evaluation ? "Checks " + data.evaluation.score + "%" : "";
+    outputMeta.hidden = !(data.category || data.evaluation);
+    outputBox.hidden = false;
+    showStatus("Your prompt is ready. Copy it into any AI tool.");
+    outputBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (error) {
+    showStatus("");
+    if (error instanceof TypeError) {
+      showError('Could not reach the backend at <code>127.0.0.1:8001</code>. Start it with <code>uvicorn main:app --port 8001</code> after pulling the model in Ollama. The <a href="https://github.com/Tarun450/PROmpter#readme" target="_blank" rel="noopener noreferrer">README</a> has the full setup.');
+    } else {
+      showError(error.message);
+    }
+  } finally {
+    generateBtn.disabled = false;
+    generateBtn.textContent = "Generate prompt";
+  }
+});
+
+/* Copy the finished prompt. */
+copyBtn.addEventListener("click", async () => {
+  const text = generatedPrompt.textContent;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    copyNote.textContent = "Copied to the clipboard.";
+    copyBtn.textContent = "Copied";
+    setTimeout(() => { copyBtn.textContent = "Copy prompt"; }, 2000);
+  } catch (error) {
+    copyNote.textContent = "Clipboard access was blocked \u2014 select the prompt and copy it manually.";
+  }
 });
 
 </script>
-
+<script type="module" src="assets/moments/moments.js"></script>
 </body>
 </html>
